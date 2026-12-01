@@ -1,0 +1,40 @@
+=== 1. Prueba con matriz pequeña ===
+NJ propio recupera el árbol conocido: SÍ
+NJ propio frente a Biopython
+  Misma topología sin raíz: SÍ
+  Rama (grupo que separa)                 NJ propio    Biopython   Diferencia
+  A                                        1.000000     1.000000    +0.000000
+  B                                        5.000000     5.000000    +0.000000
+  C                                        1.000000     1.000000    +0.000000
+  D                                        5.000000     5.000000    +0.000000
+  A + B                                    1.000000     1.000000    +0.000000
+UPGMA uniría primero A + C (el árbol real agrupa A + B)
+
+=== 2. COX1: NJ propio frente a Biopython ===
+NJ propio frente a Biopython
+  Misma topología sin raíz: SÍ
+  Rama (grupo que separa)                 NJ propio    Biopython   Diferencia
+  Gorilla gorilla                          0.052286     0.052286    -0.000000
+  Homo sapiens                             0.044990     0.044990    -0.000000
+  Hylobates lar                            0.078145     0.078145    -0.000000
+  Pan troglodytes                          0.041910     0.041910    +0.000000
+  Pongo pygmaeus                           0.074903     0.074903    +0.000000
+  Homo sapiens + Pan troglodytes           0.008998     0.008998    -0.000000
+  Hylobates lar + Pongo pygmaeus           0.019050     0.019050    +0.000000
+  Mayor diferencia de longitud: 3.75e-10
+
+=== 3. COX1: NJ frente a UPGMA ===
+NJ propio frente a UPGMA
+  Misma topología sin raíz: SÍ
+  Rama (grupo que separa)                 NJ propio        UPGMA   Diferencia
+  Gorilla gorilla                          0.052286     0.052367    -0.000081
+  Homo sapiens                             0.044990     0.043450    +0.001540
+  Hylobates lar                            0.078145     0.077281    +0.000865
+  Pan troglodytes                          0.041910     0.043450    -0.001540
+  Pongo pygmaeus                           0.074903     0.073173    +0.001729
+  Homo sapiens + Pan troglodytes           0.008998     0.008917    +0.000081
+  Hylobates lar + Pongo pygmaeus           0.019050     0.020806    -0.001756
+
+Ajuste a la matriz de distancias (error absoluto)
+  NJ     medio = 0.002886   máximo = 0.006890
+  UPGMA  medio = 0.003221   máximo = 0.005837
