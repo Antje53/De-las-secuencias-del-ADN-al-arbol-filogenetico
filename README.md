@@ -99,7 +99,3 @@ La ejecución es correcta si `comparar.py` imprime «NJ propio recupera el árbo
 | `pruebas.txt` | Validación de la matriz, matriz de 5 taxones a mano, 300 árboles aditivos y 50 matrices no aditivas |
 | `figura-comparacion.png` | (a) UPGMA con raíz, (b) NJ sin raíz, (c) NJ con raíz en el punto medio |
 | `comparacion-extra.txt` | Distancias raíz-hoja y comprobación con la corrección de Jukes-Cantor |
-
-## Uso de inteligencia artificial
-
-Se ha utilizado Claude (Anthropic) como apoyo en la revisión del código, la verificación de los resultados y la redacción y maquetación del informe. El análisis y las conclusiones han sido revisados por las autoras.
