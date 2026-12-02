@@ -1,0 +1,23 @@
+=== Distancia de la raíz a cada hoja ===
+UPGMA
+  Homo sapiens      0.075227
+  Pan troglodytes   0.075227
+  Gorilla gorilla   0.075227
+  Pongo pygmaeus    0.075227
+  Hylobates lar     0.075227
+  rango = 0.000000  (0.0 % de la media)
+NJ (raíz en el punto medio)
+  Homo sapiens      0.074660
+  Pan troglodytes   0.071579
+  Gorilla gorilla   0.072957
+  Pongo pygmaeus    0.076524
+  Hylobates lar     0.076524
+  rango = 0.004945  (6.6 % de la media)
+Raíz de NJ en el punto medio: ramas nodo3-RAIZ = 0.001621, Hylobates lar-RAIZ = 0.076524
+
+Misma topología enraizada (NJ con raíz en el punto medio frente a UPGMA): SÍ
+
+=== Robustez: corrección de Jukes-Cantor d = -3/4 ln(1 - 4p/3) ===
+Réplica de UPGMA frente a arbol-upgma.nwk (distancias p): diferencia máxima 0.0e+00
+NJ con Jukes-Cantor, misma topología que con p: SÍ
+UPGMA con Jukes-Cantor, misma topología que con p: SÍ

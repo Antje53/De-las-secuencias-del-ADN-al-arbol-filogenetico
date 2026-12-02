@@ -1,0 +1,286 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\IfFileExists{spanish.ldf}{\usepackage[spanish,es-nodecimaldot]{babel}}{\usepackage[provide=*,main=spanish]{babel}}
+\usepackage[a4paper,margin=2.2cm]{geometry}
+\usepackage{tikz}
+\usepackage{graphicx,subcaption,booktabs,array,tabularx,amsmath,enumitem,listings,microtype,url,float,needspace,tocloft}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figuras/}{./}}
+
+\AtBeginDocument{\renewcommand{\tablename}{Tabla}\renewcommand{\figurename}{Figura}}
+\renewcommand{\contentsname}{Índice}
+\setlength{\cftbeforesecskip}{11pt}
+\setlength{\cftbeforesubsecskip}{6pt}
+\setlength{\cftsubsecindent}{2.2em}
+\setlength{\cftsecnumwidth}{2.2em}
+\setlength{\cftsubsecnumwidth}{2.8em}
+\renewcommand{\cftsecfont}{\bfseries}
+\setlist{itemsep=1pt,topsep=2pt}
+\setlength{\parskip}{3pt}
+\renewcommand{\arraystretch}{1.1}
+\lstset{basicstyle=\ttfamily\scriptsize,frame=single,breaklines=true,columns=fullflexible}
+
+\newcommand{\cod}[1]{\texttt{\detokenize{#1}}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+\renewcommand{\tabularxcolumn}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+
+% Árbol con raíz dibujado en LaTeX: distancias a la raíz de n1, n2, n3 y de las hojas H, C, G, O, Gi
+\newcommand{\filo}[8]{%
+\begin{tikzpicture}[x=64cm,y=1cm,line width=0.6pt,font=\scriptsize]
+\draw (0,-0.95625)--(0,-1.8);
+\draw (0,-0.95625)--(#1,-0.95625);
+\draw (0,-1.8)--(#8,-1.8) node[right]{Gibón};
+\draw (#1,-0.5625)--(#1,-1.35);
+\draw (#1,-0.5625)--(#2,-0.5625);
+\draw (#1,-1.35)--(#7,-1.35) node[right]{Orangután};
+\draw (#2,-0.225)--(#2,-0.9);
+\draw (#2,-0.225)--(#3,-0.225);
+\draw (#2,-0.9)--(#6,-0.9) node[right]{Gorila};
+\draw (#3,0)--(#3,-0.45);
+\draw (#3,0)--(#4,0) node[right]{Humano};
+\draw (#3,-0.45)--(#5,-0.45) node[right]{Chimpancé};
+\draw (0,-2.3)--(0.02,-2.3);
+\draw (0,-2.25)--(0,-2.35);\draw (0.02,-2.25)--(0.02,-2.35);
+\node[below] at (0.01,-2.35) {0.02};
+\end{tikzpicture}}
+
+\begin{document}
+
+% ================= TITULO =================
+\begin{center}
+{\large Universidad de Las Palmas de Gran Canaria. Grado en Ciencia e Ingeniería de Datos}\\[8pt]
+{\LARGE\bfseries Reconstrucción filogenética\par}
+\vspace{3pt}
+{\large Análisis de código existente, implementación algorítmica y comparación con UPGMA\par}
+\vspace{8pt}
+Kimberly Casimiro Torres y Leonoor Antje Barton\\[2pt]
+2 de diciembre de 2026
+\end{center}
+\vspace{2pt}
+
+% ================= 1 =================
+\section{Introducción}
+Se parte de secuencias del gen mitocondrial COX1 de cinco primates (humano, chimpancé, gorila, orangután y gibón) y de dos scripts facilitados. El objetivo es entender el flujo de trabajo, implementar Neighbor-Joining (NJ; Saitou y Nei, 1987) y compararlo con UPGMA usando la misma matriz de distancias. Un árbol filogenético es una hipótesis sobre relaciones evolutivas, no una representación infalible de la historia (Tema 6).
+
+El código, los datos, los resultados y este informe están en el repositorio de GitHub: \url{https://github.com/Antje53/De-las-secuencias-del-ADN-al-arbol-filogenetico}.
+
+\section{Revisión y ejecución del código proporcionado}
+Se han examinado y ejecutado los dos scripts con los datos facilitados (comandos en la sección~\ref{sec:bib}). La Tabla~\ref{tab:scripts} resume sus entradas, salidas y dependencias, y la Tabla~\ref{tab:etapas} el propósito de cada etapa.
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\textwidth}{@{}L{3.4cm}XXL{2.5cm}@{}}
+\toprule
+Script & Entradas & Salidas & Bibliotecas\\
+\midrule
+\cod{procesar_datos.py} & Cinco registros GenBank (\cod{genbank/}) & Secuencias, alineamiento, \cod{distancias.csv}, \cod{arbol-upgma.nwk}, \cod{resultados.json} & Biopython\\
+\cod{generar_animacion.py} & \cod{resultados.json} y \cod{arbol-upgma.nwk}; hay que ejecutar antes el primero & Animación y figura del árbol & Biopython, matplotlib, numpy, pillow\\
+\bottomrule
+\end{tabularx}
+\caption{Entradas, salidas y dependencias de los scripts facilitados.}\label{tab:scripts}
+\end{table}
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\textwidth}{@{}L{3cm}X@{}}
+\toprule
+Etapa & Qué hace y para qué sirve\\
+\midrule
+Extracción y validación & Toma una sola CDS de COX1 por registro con solo A, C, G y T, longitud múltiplo de tres y sin paradas internas. Asegura que las cinco secuencias son comparables (Tema 6).\\
+Alineamiento & Alinea cada secuencia con la humana (1560 columnas) para poner en la misma columna las posiciones equivalentes. Es una hipótesis, no una verdad, y más sencillo que MAFFT o Clustal Omega (Tema 6).\\
+Distancia $p$ & Proporción de posiciones que difieren, sin contar huecos. Resume el alineamiento en una matriz (Tabla~\ref{tab:matriz}), pero no corrige sustituciones múltiples ni mide tiempo.\\
+UPGMA & Une siempre los dos grupos más cercanos y da un árbol enraizado. Supone que todas las ramas evolucionan al mismo ritmo (Tema 6).\\
+Visualización & Dibuja el alineamiento, la matriz, cada fusión y el árbol final, para poder verificar el procedimiento.\\
+\bottomrule
+\end{tabularx}
+\caption{Propósito de cada etapa.}\label{tab:etapas}
+\end{table}
+
+\begin{table}[H]\centering\small
+\setlength{\tabcolsep}{7pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+ & Humano & Chimpancé & Gorila & Orangután & Gibón\\
+\midrule
+Humano & 0 & 0.08690 & 0.10895 & 0.14462 & 0.14916\\
+Chimpancé & 0.08690 & 0 & 0.10052 & 0.14332 & 0.15499\\
+Gorila & 0.10895 & 0.10052 & 0 & 0.15110 & 0.14462\\
+Orangután & 0.14462 & 0.14332 & 0.15110 & 0 & 0.15305\\
+Gibón & 0.14916 & 0.15499 & 0.14462 & 0.15305 & 0\\
+\bottomrule
+\end{tabular}
+\caption{Matriz de distancias $p$ de COX1 (\cod{distancias.csv}), entrada común de UPGMA y NJ.}\label{tab:matriz}
+\end{table}
+
+\textbf{Bucle principal de UPGMA} (\cod{while len(clusters)>1}, líneas 63--72 de \cod{procesar_datos.py}):
+\begin{itemize}
+\item \emph{Selección:} se fusiona la pareja de menor distancia; en un empate, la de menor orden alfabético (línea 66). Une humano y chimpancé (0.08690), después gorila (0.10473), orangután (0.14635) y gibón (0.15045).
+\item \emph{Recálculo:} la distancia del grupo nuevo a cada otro grupo es la media de las distancias de los dos grupos unidos, ponderada por su número de secuencias: $d(A\cup B,C)=\frac{|A|\,d(A,C)+|B|\,d(B,C)}{|A|+|B|}$ (línea 67).
+\item \emph{Ramas:} la altura del nodo nuevo es la mitad de la distancia, $h=d/2$, y cada rama mide la diferencia de altura entre el nodo y su hijo (líneas 66 y 69).
+\end{itemize}
+
+\section{Implementación del nuevo método: Neighbor-Joining}
+\cod{nj.py} lee \cod{distancias.csv} y comprueba que la matriz es cuadrada, simétrica, con diagonal nula y sin valores negativos (tolerancia $10^{-8}$). Mientras queden más de tres nodos, con $n$ nodos activos, repite los pasos de la Tabla~\ref{tab:pasos}. Al quedar tres nodos los une a un punto central: $\ell_a=\frac{d_{ab}+d_{ac}-d_{bc}}2$ y análogas.
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\textwidth}{@{}L{0.5cm}L{3cm}L{5.8cm}X@{}}
+\toprule
+ & Paso & Fórmula & Significado\\
+\midrule
+1 & Matriz de selección & $r_i=\sum_k d_{ik}$;\quad $Q(i,j)=(n-2)\,d(i,j)-r_i-r_j$ (Studier y Keppler, 1988) & Distancia corregida por la divergencia total de cada nodo\\
+2 & Pareja a unir & La de menor $Q$; en un empate, la primera, y se registra & Une los «vecinos» del árbol\\
+3 & Ramas nuevas & $\ell_x=\dfrac{d(x,y)}2+\dfrac{r_x-r_y}{2(n-2)}$;\quad $\ell_y=d(x,y)-\ell_x$ & Longitud de cada rama hasta el nodo nuevo\\
+4 & Distancias al nodo nuevo $u$ & $d(u,z)=\dfrac{d(x,z)+d(y,z)-d(x,y)}2$ & $u$ sustituye a la pareja\\
+\bottomrule
+\end{tabularx}
+\caption{Pasos de NJ implementados en \cod{nj.py}.}\label{tab:pasos}
+\end{table}
+
+El resultado se guarda en Newick (\cod{arbol-nj.nwk}), el procedimiento en \cod{iteraciones-nj.csv} (nodos unidos, todos los valores de $Q$, ramas y distancias actualizadas) y por pantalla, y el árbol se dibuja con \cod{Phylo.draw} (Figura~\ref{fig:arboles}). Como acaba en una unión de tres ramas, el árbol no tiene raíz. La Tabla~\ref{tab:iter} recoge las iteraciones sobre COX1.
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\textwidth}{@{}L{0.9cm}L{3.1cm}L{1.8cm}L{3.8cm}X@{}}
+\toprule
+Paso & Nodos unidos & $Q$ mínimo & Ramas calculadas & Distancias actualizadas\\
+\midrule
+1 & Orangután + Gibón $\to N_1$ & $-0.734760$ & Orangután 0.074903; Gibón 0.078145 & $N_1$: Humano 0.070363; Chimpancé 0.072633; Gorila 0.071336\\
+2 & $N_1$ + Gorila $\to N_2$ & $-0.352464$ & $N_1$ 0.019050; Gorila 0.052286 & $N_2$: Humano 0.053988; Chimpancé 0.050908\\
+3 & $N_2$, Humano, Chimpancé & --- & $N_2$ 0.008998; Humano 0.044990; Chimpancé 0.041910 & Unión final\\
+\bottomrule
+\end{tabularx}
+\caption{Iteraciones de NJ sobre COX1. En el paso 2 empatan $N_1$+Gorila y Humano+Chimpancé: con cuatro nodos los pares complementarios tienen siempre el mismo $Q$, y ambas elecciones dan el mismo árbol sin raíz.}\label{tab:iter}
+\end{table}
+
+NJ no une primero la pareja de menor distancia (humano y chimpancé, 0.08690; $Q=-0.714656$), sino orangután y gibón, porque $Q$ corrige la distancia con la divergencia total de cada nodo ($r=0.592$ y $0.602$ frente a $0.486$--$0.505$): son los más divergentes del conjunto y, relativamente, los más próximos entre sí.
+
+\begin{figure}[H]\centering
+\begin{subfigure}[t]{0.49\textwidth}\centering
+\includegraphics[width=\textwidth]{arbol-nj.png}
+\caption{Neighbor-Joining (implementación propia), sin raíz}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}\centering
+\includegraphics[width=\textwidth]{arbol-upgma.png}
+\caption{UPGMA (código facilitado), con raíz}
+\end{subfigure}
+\caption{Árboles filogenéticos de COX1 obtenidos a partir de la misma matriz de distancias $p$.}\label{fig:arboles}
+\end{figure}
+
+\section{Verificación y comparación}
+\subsection{Matriz pequeña de prueba}
+Como el enunciado no facilitaba ninguna, se construyó una a partir de un árbol conocido de cuatro taxones con ramas terminales $A{=}1$, $B{=}5$, $C{=}1$, $D{=}5$ y rama interna $1$ (\cod{prueba.csv}: $d_{AB}{=}6$, $d_{AC}{=}3$, $d_{AD}{=}7$, $d_{BC}{=}7$, $d_{BD}{=}11$, $d_{CD}{=}6$). NJ recupera exactamente las cinco ramas. UPGMA falla en este caso: une antes $A$ y $C$ (distancia 3) aunque en el árbol real $A$ va con $B$.
+
+Además, \cod{pruebas.py} comprueba que: (1) se rechazan 6 de 6 matrices no válidas (no cuadrada, asimétrica, diagonal no nula, negativa, con NaN o con menos de 3 taxones); (2) una matriz clásica de cinco taxones resuelta a mano da las 7 ramas esperadas; (3) NJ recupera 300 árboles aditivos aleatorios (de 4 a 14 hojas) sin ningún fallo, con error máximo $2.8\cdot10^{-9}$, que es el redondeo del Newick.
+
+\subsection{Contraste con Biopython}
+Con COX1, el NJ propio y \cod{DistanceTreeConstructor.nj} (Cock et al., 2009), usado solo como referencia, dan la misma topología y las mismas siete ramas, con una diferencia máxima de $3.75\cdot10^{-10}$ (también en 50 matrices no aditivas aleatorias, máximo $5.0\cdot10^{-10}$). Como un mismo árbol sin raíz puede escribirse en Newick de varias formas, la comparación no se hace sobre el texto sino sobre las ramas, cada una definida por los dos grupos de especies que separa (Tabla~\ref{tab:ramas}).
+
+\subsection{Comparación de UPGMA y NJ}
+\begin{table}[H]\centering\small
+\begin{tabularx}{\textwidth}{@{}XCCCC@{}}
+\toprule
+Rama (grupo que separa) & NJ propio & NJ Biopython & UPGMA & NJ $-$ UPGMA\\
+\midrule
+Humano & 0.044990 & 0.044990 & 0.043450 & $+0.001540$\\
+Chimpancé & 0.041910 & 0.041910 & 0.043450 & $-0.001540$\\
+Gorila & 0.052286 & 0.052286 & 0.052367 & $-0.000081$\\
+Orangután & 0.074903 & 0.074903 & 0.073173 & $+0.001729$\\
+Gibón & 0.078145 & 0.078145 & 0.077281 & $+0.000865$\\
+Humano + Chimpancé & 0.008998 & 0.008998 & 0.008917 & $+0.000081$\\
+Gibón + Orangután & 0.019050 & 0.019050 & 0.020806 & $-0.001756$\\
+\bottomrule
+\end{tabularx}
+\caption{Longitudes de rama del árbol sin raíz. En UPGMA, la rama del gibón suma los dos tramos que parten de la raíz ($0.002054+0.075227$).}\label{tab:ramas}
+\end{table}
+
+\begin{figure}[H]\centering
+\begin{subfigure}[t]{0.49\textwidth}\centering
+\filo{0.002054}{0.022860}{0.031777}{0.075227}{0.075227}{0.075227}{0.075227}{0.075227}
+\caption{UPGMA, con raíz}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}\centering
+\filo{0.001621}{0.020671}{0.029669}{0.074659}{0.071579}{0.072957}{0.076524}{0.076524}
+\caption{NJ, con la raíz en el punto medio}
+\end{subfigure}
+\caption{Árboles con raíz a partir de las mismas distancias, con las ramas a escala (unidades de distancia $p$). En (a) las cinco hojas están a la misma distancia de la raíz. En (b) la raíz se coloca en el punto medio del camino más largo (orangután--gibón). El árbol de NJ sin raíz es la Figura~\ref{fig:arboles}(a).}\label{fig:comparacion}
+\end{figure}
+
+\begin{itemize}
+\item \emph{Agrupaciones y topología:} ambos recuperan humano con chimpancé y orangután con gibón, y por tanto la misma topología sin raíz. Cambia el orden de construcción: UPGMA une primero humano y chimpancé, y NJ orangután y gibón.
+\item \emph{Longitudes de rama:} difieren como máximo 0.0018. En UPGMA humano y chimpancé tienen la misma rama (0.04345, la mitad de su distancia); en NJ no (0.04499 y 0.04191), porque el término $(r_x-r_y)/(2(n-2))$ lo permite.
+\item \emph{Ajuste a la matriz:} el error medio entre las distancias del árbol y las de la matriz es 0.002886 en NJ y 0.003221 en UPGMA (máximo 0.006890 y 0.005837). Ningún árbol la reproduce exactamente: la matriz $p$ de COX1 no es aditiva. Con cinco taxones y un gen no puede decirse que un método sea mejor.
+\end{itemize}
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\textwidth}{@{}L{3.6cm}XX@{}}
+\toprule
+Aspecto & UPGMA & NJ\\
+\midrule
+Orden de construcción & Humano + chimpancé, + gorila, + orangután, + gibón & Orangután + gibón, $N_1$ + gorila, unión final con humano y chimpancé\\
+Topología sin raíz & \multicolumn{2}{l}{Idéntica: humano con chimpancé y orangután con gibón}\\
+Con raíz & $((((H,C),G),O),Gi)$ & Igual al enraizar en el punto medio (sobre la rama del gibón)\\
+Ramas de humano y chimpancé & Iguales (0.04345) & Distintas (0.04499 y 0.04191)\\
+Distancia raíz--hoja & 0.075227 en las cinco hojas (ultramétrico) & 0.0716--0.0765 (no ultramétrico)\\
+Error medio / máximo & 0.003221 / 0.005837 & 0.002886 / 0.006890\\
+\bottomrule
+\end{tabularx}
+\caption{Resumen de la comparación entre UPGMA y NJ con las mismas distancias.}\label{tab:resumen}
+\end{table}
+
+\subsection{Reloj molecular y aditividad}
+UPGMA supone un reloj molecular: todas las ramas evolucionan al mismo ritmo, por lo que las hojas actuales quedan a igual distancia de la raíz (Tema 6 y ejemplo de clase). Que su árbol tenga esa forma es una propiedad del algoritmo, no prueba que los datos cumplan el supuesto. NJ no lo exige: si la matriz es \emph{aditiva} (cada distancia es la suma de las ramas del camino entre dos especies en algún árbol), recupera ese árbol y sus longitudes aunque las ramas evolucionen a ritmos distintos (Saitou y Nei, 1987).
+
+Ambos pueden dar topologías diferentes cuando el ritmo varía mucho entre linajes, como en la matriz de prueba (aditiva sin ser ultramétrica): NJ acierta y UPGMA falla. En COX1 coinciden porque los datos son casi ultramétricos (la distancia raíz--hoja de NJ varía solo un 6.6\%). Con otros genes o más especies podrían diferir. Un árbol sin raíz tampoco dice qué grupo se separó antes, y este conjunto no incluye un grupo externo formal (Tema 6): el orden de salida de orangután y gibón sale del reloj en UPGMA y de elegir la raíz en NJ, no de los datos por sí solos.
+
+\subsection{Limitaciones}
+\begin{itemize}
+\item \emph{Un solo gen mitocondrial:} el árbol refleja la historia de ese gen, que puede no coincidir con la de las especies (Tema 6).
+\item \emph{Matriz de distancias $p$:} no corrige sustituciones múltiples y sus ramas no están en años. Con la corrección de Jukes y Cantor (1969) ambos métodos devuelven la misma topología (\cod{figura.py}).
+\item \emph{Alineamiento sencillo y sin soporte estadístico:} el alineamiento condiciona todo el análisis posterior, y no se calculó \emph{bootstrap}, así que no se sabe cuánto respaldo tiene cada agrupación.
+\end{itemize}
+
+\section{Conclusiones}
+(1) El NJ propio es correcto: recupera árboles conocidos y coincide con Biopython. (2) UPGMA y NJ dan la misma topología sin raíz con estos datos; su diferencia de fondo es el reloj molecular frente a la aditividad. (3) Los resultados son una hipótesis sobre un gen y no demuestran la filogenia de las especies.
+
+\section{Bibliotecas y código propio frente a proporcionado}\label{sec:bib}
+\begin{table}[H]\centering\small
+\begin{tabularx}{\textwidth}{@{}L{3.6cm}L{1.9cm}X@{}}
+\toprule
+Archivo & Origen & Bibliotecas\\
+\midrule
+\cod{procesar_datos.py} & Facilitado & Biopython\\
+\cod{generar_animacion.py} & Facilitado & Biopython, matplotlib, numpy, pillow\\
+\cod{nj.py} & \textbf{Propio} & Estándar de Python (\cod{csv}, \cod{math}, \cod{itertools}, \cod{pathlib}); Biopython (\cod{Phylo}) solo para leer Newick y dibujar; matplotlib\\
+\cod{comparar.py} & \textbf{Propio} & Biopython (\cod{Phylo}; \cod{DistanceTreeConstructor.nj} solo como referencia)\\
+\cod{pruebas.py}, \cod{figura.py}, \cod{prueba.csv} & \textbf{Propio} & Las de \cod{nj.py} y \cod{comparar.py}; matriz de prueba de cuatro taxones\\
+\bottomrule
+\end{tabularx}
+\caption{Código propio y facilitado. NJ no usa ninguna función de NJ de bibliotecas.}
+\end{table}
+
+Requiere Python 3.11 y las bibliotecas de \cod{requirements.txt}. Comandos, desde la raíz del repositorio:
+\begin{lstlisting}
+pip install -r requirements.txt
+python proporcionado/procesar_datos.py      # distancias.csv, arbol-upgma.nwk
+python proporcionado/generar_animacion.py   # animacion y arbol-upgma.png
+python propio/nj.py                         # .nwk, iteraciones .csv, .png
+python propio/comparar.py                   # comparacion con Biopython y UPGMA
+python propio/pruebas.py                    # pruebas de verificacion
+\end{lstlisting}
+
+\section*{Repositorio}
+El código, los datos, los resultados y este informe están disponibles en el repositorio de GitHub \url{https://github.com/Antje53/De-las-secuencias-del-ADN-al-arbol-filogenetico}.
+
+\section*{Bibliografía}
+\begin{itemize}
+\item Bioinformática, Bloque II. Tema 6. Análisis filogenético asistido por ordenador. Material de la asignatura.
+\item Bioinformática. De las secuencias de ADN al árbol filogenético: cinco primates. Ejemplo y materiales (\cod{procesar_datos.py}, \cod{generar_animacion.py}) de la asignatura.
+\item Saitou, N. y Nei, M. (1987). The neighbor-joining method: a new method for reconstructing phylogenetic trees. \emph{Molecular Biology and Evolution}, 4(4):406--425.
+\item Studier, J. A. y Keppler, K. J. (1988). A note on the neighbor-joining algorithm of Saitou and Nei. \emph{Molecular Biology and Evolution}, 5(6):729--731.
+\item Cock, P. J. A. et al. (2009). Biopython: freely available Python tools for computational molecular biology and bioinformatics. \emph{Bioinformatics}, 25(11):1422--1423.
+\item Jukes, T. H. y Cantor, C. R. (1969). Evolution of protein molecules. En H. N. Munro (ed.), \emph{Mammalian Protein Metabolism}, pp. 21--132. Academic Press.
+\item Anthropic (2026). \emph{Claude} [asistente de inteligencia artificial]. \url{https://claude.ai}. Utilizado como apoyo en la revisión del código, la verificación de los resultados y la redacción y maquetación de este informe. El análisis y las conclusiones han sido revisados por las autoras.
+\end{itemize}
+
+\end{document}
